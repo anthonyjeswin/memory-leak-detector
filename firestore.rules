@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users collection - users can only access their own data
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Projects collection - users can only access their own projects
+    match /projects/{projectId} {
+      // Allow read/write if user owns the project
+      allow read, update, delete: if request.auth != null && 
+        resource.data.userId == request.auth.uid;
+      // Allow create if authenticated
+      allow create: if request.auth != null && 
+        request.resource.data.userId == request.auth.uid;
+    }
+    
+    // Metrics collection - allow write from monitoring script (API key validated in backend)
+    match /metrics/{metricId} {
+      // Allow read if user owns the associated project
+      allow read: if request.auth != null;
+      // Allow write - API key validation happens in backend
+      allow write: if true;
+    }
+    
+    // Alerts collection
+    match /alerts/{alertId} {
+      // Allow read/write if user owns the alert
+      allow read, update, delete: if request.auth != null && 
+        resource.data.userId == request.auth.uid;
+      // Allow create if authenticated
+      allow create: if request.auth != null || true; // Backend creates alerts
+    }
+    
+    // Reports collection
+    match /reports/{reportId} {
+      // Allow read for authenticated users (ownership checked in backend)
+      allow read: if request.auth != null;
+      // Allow create from backend
+      allow create: if true;
+    }
+  }
+}

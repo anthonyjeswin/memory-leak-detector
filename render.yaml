@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: memory-leak-detector-api
+    env: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_URL
+        value: https://your-frontend-domain.com # Update this in Render Dashboard after frontend deployment
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false # Set this in the Render dashboard manually
+      - key: FIREBASE_PROJECT_ID
+        sync: false # Set this in the Render dashboard manually
