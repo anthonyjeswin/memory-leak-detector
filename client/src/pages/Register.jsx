@@ -156,7 +156,7 @@ const Register = () => {
 
                 {/* Footer */}
                 <p className="text-center text-slate-500 text-sm mt-8">
-                    &copy; 2024 SPA Memory Guard. Protect your apps.
+                    &copy; 2026 Proactive Performance System. Protect your apps.
                 </p>
             </div>
         </div>

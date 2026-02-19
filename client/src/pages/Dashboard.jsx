@@ -79,6 +79,7 @@ const Dashboard = () => {
 
         const metricsQuery = query(
             collection(db, 'metrics'),
+            where('userId', '==', user.uid),
             where('projectId', 'in', projectIds.slice(0, 10)), // Firestore limit
             orderBy('timestamp', 'desc'),
             limit(50)

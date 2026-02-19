@@ -4,7 +4,8 @@ import {
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
     signOut,
-    updateProfile
+    updateProfile,
+    updatePassword
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../services/firebase';
@@ -136,11 +137,14 @@ export const AuthProvider = ({ children }) => {
     const updateUserPassword = async (newPassword) => {
         try {
             if (!auth.currentUser) throw new Error('No user logged in');
-            await import('firebase/auth').then(({ updatePassword }) =>
-                updatePassword(auth.currentUser, newPassword)
-            );
+            await updatePassword(auth.currentUser, newPassword);
             return { success: true };
         } catch (error) {
+            console.error("Error updating password:", error);
+            // Handle requirement for recent login
+            if (error.code === 'auth/requires-recent-login') {
+                return { success: false, error: 'Please log out and log back in to change your password.' };
+            }
             return { success: false, error: error.message };
         }
     };

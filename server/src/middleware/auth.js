@@ -24,6 +24,10 @@ export const verifyToken = async (req, res, next) => {
     }
 };
 
+// API Key Cache: { apiKey: { project, expires } }
+const apiKeyCache = new Map();
+const CACHE_TTL = 60 * 60 * 1000; // 1 hour
+
 // API Key verification for monitoring script
 export const verifyApiKey = async (req, res, next) => {
     try {
@@ -33,7 +37,14 @@ export const verifyApiKey = async (req, res, next) => {
             return res.status(401).json({ error: 'API key required' });
         }
 
-        // Verify API key exists in projects
+        // Check Cache
+        const cached = apiKeyCache.get(apiKey);
+        if (cached && cached.expires > Date.now()) {
+            req.project = cached.project;
+            return next();
+        }
+
+        // Verify API key exists in projects (Firestore Read)
         const { getFirestore } = await import('../config/firebase.js');
         const db = getFirestore();
 
@@ -46,12 +57,19 @@ export const verifyApiKey = async (req, res, next) => {
             return res.status(401).json({ error: 'Invalid API key' });
         }
 
-        const project = projectsSnapshot.docs[0];
-        req.project = {
-            id: project.id,
-            ...project.data()
+        const projectDoc = projectsSnapshot.docs[0];
+        const projectData = {
+            id: projectDoc.id,
+            ...projectDoc.data()
         };
 
+        // Update Cache
+        apiKeyCache.set(apiKey, {
+            project: projectData,
+            expires: Date.now() + CACHE_TTL
+        });
+
+        req.project = projectData;
         next();
     } catch (error) {
         console.error('API key verification error:', error);

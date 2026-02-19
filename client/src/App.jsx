@@ -5,8 +5,11 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Projects from './pages/Projects';
 import ProjectDetails from './pages/ProjectDetails';
+import ProjectSettings from './pages/ProjectSettings';
+import ProjectAlerts from './pages/ProjectAlerts';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
+import Landing from './pages/Landing';
 import Layout from './components/layout/Layout';
 
 const ProtectedRoute = ({ children }) => {
@@ -78,6 +81,22 @@ function App() {
             </ProtectedRoute>
           } />
 
+          <Route path="/projects/:id/settings" element={
+            <ProtectedRoute>
+              <Layout>
+                <ProjectSettings />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+          <Route path="/projects/:id/alerts" element={
+            <ProtectedRoute>
+              <Layout>
+                <ProjectAlerts />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
           <Route path="/reports" element={
             <ProtectedRoute>
               <Layout>
@@ -94,7 +113,7 @@ function App() {
             </ProtectedRoute>
           } />
 
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={<Landing />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

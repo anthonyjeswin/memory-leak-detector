@@ -18,7 +18,7 @@ router.get('/:projectId', async (req, res) => {
             return res.status(403).json({ error: 'Access denied' });
         }
 
-        const analysis = await analyzeMetrics(projectId);
+        const analysis = await analyzeMetrics(projectId, req.user.uid);
 
         res.json(analysis);
     } catch (error) {

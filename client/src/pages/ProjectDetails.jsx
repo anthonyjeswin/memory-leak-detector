@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { doc, onSnapshot, collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { doc, updateDoc, onSnapshot, collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { cn } from '../lib/utils';
@@ -21,7 +21,9 @@ import {
     TrendingUp,
     TrendingDown,
     Pause,
-    Play
+    Play,
+    ShieldAlert,
+    Map
 } from 'lucide-react';
 
 const ProjectDetails = () => {
@@ -32,6 +34,7 @@ const ProjectDetails = () => {
     const [alerts, setAlerts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [copied, setCopied] = useState(false);
+    const [toggling, setToggling] = useState(false);
     const [timeRange, setTimeRange] = useState('1h'); // 1h, 6h, 24h, 7d
 
     // Fetch project details
@@ -55,6 +58,7 @@ const ProjectDetails = () => {
         const metricsQuery = query(
             collection(db, 'metrics'),
             where('projectId', '==', id),
+            where('userId', '==', user.uid),
             orderBy('timestamp', 'desc'),
             limit(100)
         );
@@ -78,6 +82,7 @@ const ProjectDetails = () => {
         const alertsQuery = query(
             collection(db, 'alerts'),
             where('projectId', '==', id),
+            where('userId', '==', user.uid),
             orderBy('createdAt', 'desc'),
             limit(10)
         );
@@ -101,13 +106,30 @@ const ProjectDetails = () => {
         }
     };
 
+    const toggleProjectStatus = async () => {
+        if (!id || toggling) return;
+        setToggling(true);
+        try {
+            const newStatus = project.status === 'active' ? 'paused' : 'active';
+            await updateDoc(doc(db, 'projects', id), {
+                status: newStatus
+            });
+        } catch (error) {
+            console.error('Error toggling status:', error);
+        } finally {
+            setToggling(false);
+        }
+    };
+
     const copyScript = () => {
-        const script = `<script src="https://cdn.example.com/spa-memory-guard.min.js"></script>
+        const script = `<script src="https://memory-leak-detector-api.onrender.com/spa-memory-guard.js"></script>
 <script>
+  // Proactive Performance System Initialization
   SPAMemoryGuard.init({
     projectId: '${project?.id}',
     apiKey: '${project?.apiKey}',
-    interval: 5000
+    endpoint: 'https://memory-leak-detector-api.onrender.com/api/metrics',
+    interval: 30000
   });
 </script>`;
         navigator.clipboard.writeText(script);
@@ -183,18 +205,19 @@ const ProjectDetails = () => {
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <button className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-slate-300 rounded-lg hover:bg-slate-700 transition-colors">
-                        {project.status === 'active' ? (
-                            <>
-                                <Pause className="w-4 h-4" />
-                                Pause
-                            </>
+                    <button
+                        onClick={toggleProjectStatus}
+                        disabled={toggling}
+                        className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-slate-300 rounded-lg hover:bg-slate-700 transition-colors disabled:opacity-50"
+                    >
+                        {toggling ? (
+                            <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin"></div>
+                        ) : project.status === 'active' ? (
+                            <Pause className="w-4 h-4" />
                         ) : (
-                            <>
-                                <Play className="w-4 h-4" />
-                                Resume
-                            </>
+                            <Play className="w-4 h-4" />
                         )}
+                        {project.status === 'active' ? 'Pause' : 'Resume'}
                     </button>
                     <Link
                         to={`/projects/${id}/settings`}
@@ -214,8 +237,55 @@ const ProjectDetails = () => {
                 </div>
             )}
 
-            {/* Stats Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            {/* Dashboard Stats */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                {/* Risk Factor Card (New Predictive UI) */}
+                <div className={cn(
+                    "glass rounded-xl p-5 border-l-4",
+                    project?.riskLevel === 'CRITICAL' ? 'border-red-500' :
+                        project?.riskLevel === 'MEDIUM' ? 'border-amber-500' : 'border-emerald-500'
+                )}>
+                    <div className="flex items-center justify-between mb-2">
+                        <span className="text-slate-400 text-xs font-medium uppercase tracking-wider">Risk Analysis</span>
+                        <ShieldAlert className={cn(
+                            "w-4 h-4",
+                            project?.riskLevel === 'CRITICAL' ? 'text-red-500' :
+                                project?.riskLevel === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-500'
+                        )} />
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                        <h3 className="text-xl font-bold text-white">{project?.riskLevel || 'LOW'}</h3>
+                        <span className="text-[10px] text-slate-500 font-mono">{project?.riskScore || 0}%</span>
+                    </div>
+                    <p className="text-[10px] text-slate-500 mt-1 leading-tight">
+                        {project?.riskLevel === 'LOW' ? 'No immediate crash risks detected.' : 'Predictive engine detects resource instability.'}
+                    </p>
+                </div>
+
+                {/* UI Responsiveness Card (Production Grade) */}
+                <div className={cn(
+                    "glass rounded-xl p-5 border-l-4",
+                    (project?.riskScore > 60 || project?.performanceRegression) ? 'border-amber-500' : 'border-indigo-500'
+                )}>
+                    <div className="flex items-center justify-between mb-2">
+                        <span className="text-slate-400 text-xs font-medium uppercase tracking-wider">Responsiveness</span>
+                        <Activity className={cn(
+                            "w-4 h-4",
+                            project?.performanceRegression ? 'text-amber-500' : 'text-indigo-400'
+                        )} />
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                        <h3 className="text-xl font-bold text-white">
+                            {project?.performanceRegression ? 'REGRESSION' : 'STABLE'}
+                        </h3>
+                    </div>
+                    <p className="text-[10px] text-slate-500 mt-1 leading-tight">
+                        {project?.performanceRegression
+                            ? 'Warning: Higher resource growth than your 7-day baseline.'
+                            : 'UI thread is performing within historical norms.'}
+                    </p>
+                </div>
+
                 <div className="glass rounded-xl p-5">
                     <div className="flex items-center justify-between mb-3">
                         <div className="w-10 h-10 rounded-lg bg-indigo-500/20 flex items-center justify-center">
@@ -268,6 +338,33 @@ const ProjectDetails = () => {
                 </div>
             </div>
 
+            {/* Predictive Insights & Routes */}
+            {project?.riskyRoutes?.length > 0 && (
+                <div className="glass rounded-xl p-6 border border-amber-500/20 bg-amber-500/5 mb-8 animate-pulse-subtle">
+                    <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2 bg-amber-500/20 rounded-lg">
+                            <Activity className="w-5 h-5 text-amber-500" />
+                        </div>
+                        <div>
+                            <h3 className="text-lg font-semibold text-white">Predictive Diagnostic: Root Cause Pinpointed</h3>
+                            <p className="text-sm text-slate-400">Our AI has identified specific routes where resources are accumulating.</p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {project.riskyRoutes.map((route, idx) => (
+                            <div key={idx} className="flex items-center gap-3 p-3 bg-slate-900/50 rounded-lg border border-slate-800">
+                                <Map className="w-4 h-4 text-indigo-400" />
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-medium text-slate-200 truncate">{route.route}</p>
+                                    <p className="text-xs text-red-400">+{route.growthMB}MB Leak Trend</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
             {/* Charts */}
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
                 <div className="glass rounded-xl p-6">
@@ -302,12 +399,14 @@ const ProjectDetails = () => {
                     Add this script to your application to start collecting metrics:
                 </p>
                 <div className="bg-slate-800 rounded-lg p-4 font-mono text-sm text-slate-300 overflow-x-auto">
-                    <pre>{`<script src="https://cdn.example.com/spa-memory-guard.min.js"></script>
+                    <pre>{`<script src="https://memory-leak-detector-api.onrender.com/spa-memory-guard.js"></script>
 <script>
+  // Proactive Performance System Initialization
   SPAMemoryGuard.init({
     projectId: '${project.id}',
     apiKey: '${project.apiKey}',
-    interval: 5000
+    endpoint: 'https://memory-leak-detector-api.onrender.com/api/metrics',
+    interval: 30000
   });
 </script>`}</pre>
                 </div>

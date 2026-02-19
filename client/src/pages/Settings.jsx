@@ -5,7 +5,7 @@ import { User, Bell, Shield, Mail, Save, Check, Globe } from 'lucide-react';
 
 const Settings = () => {
 
-    const { user, updateUserData, updateUserPassword, deleteUserAccount } = useAuth();
+    const { user, updateUserData, deleteUserAccount } = useAuth();
     const [activeTab, setActiveTab] = useState('profile');
     const [saved, setSaved] = useState(false);
     const [error, setError] = useState(null);
@@ -21,7 +21,6 @@ const Settings = () => {
     const [notifications, setNotifications] = useState({
         emailAlerts: user?.settings?.emailAlerts ?? true,
         pushNotifications: user?.settings?.pushNotifications ?? true,
-        weeklyReport: user?.settings?.weeklyReport ?? true,
         criticalOnly: user?.settings?.criticalOnly ?? false
     });
 
@@ -194,7 +193,6 @@ const Settings = () => {
                                         {[
                                             { key: 'emailAlerts', label: 'Email Alerts', desc: 'Receive alerts via email' },
                                             { key: 'pushNotifications', label: 'Push Notifications', desc: 'Browser push notifications for critical alerts' },
-                                            { key: 'weeklyReport', label: 'Weekly Report', desc: 'Receive weekly performance summary' },
                                             { key: 'criticalOnly', label: 'Critical Alerts Only', desc: 'Only notify for high severity issues' },
                                         ].map(item => (
                                             <div key={item.key} className="flex items-center justify-between py-4 border-b border-slate-700/50 last:border-0">
@@ -225,54 +223,8 @@ const Settings = () => {
                                     </div>
 
                                     <div className="space-y-4">
-                                        {/* Change Password */}
-                                        <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
-                                            <div className="flex items-center justify-between mb-4">
-                                                <div>
-                                                    <p className="font-medium text-white">Change Password</p>
-                                                    <p className="text-sm text-slate-400">Update your account password</p>
-                                                </div>
-                                            </div>
-                                            <form onSubmit={async (e) => {
-                                                e.preventDefault();
-                                                const formData = new FormData(e.target);
-                                                const newPass = formData.get('newPassword');
-                                                if (newPass) {
-                                                    setLoading(true);
-                                                    const res = await updateUserPassword(newPass);
-                                                    setLoading(false);
-                                                    if (res.success) {
-                                                        setSaved(true);
-                                                        setTimeout(() => setSaved(false), 2000);
-                                                        e.target.reset();
-                                                    } else {
-                                                        setError(res.error);
-                                                    }
-                                                }
-                                            }} className="flex gap-3">
-                                                <input
-                                                    type="password"
-                                                    name="newPassword"
-                                                    placeholder="New Password"
-                                                    className="input-base flex-1"
-                                                    minLength={6}
-                                                />
-                                                <button type="submit" disabled={loading} className="btn btn-secondary">
-                                                    Update
-                                                </button>
-                                            </form>
-                                        </div>
 
-                                        {/* 2FA Placeholder */}
-                                        <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700 opacity-60 cursor-not-allowed">
-                                            <div className="flex items-center justify-between">
-                                                <div>
-                                                    <p className="font-medium text-white">Two-Factor Authentication</p>
-                                                    <p className="text-sm text-slate-400">Add an extra layer of security (Coming Soon)</p>
-                                                </div>
-                                                <button disabled className="btn btn-secondary">Enable</button>
-                                            </div>
-                                        </div>
+
 
                                         {/* Delete Account */}
                                         <div className="p-4 bg-red-500/10 rounded-xl border border-red-500/30">

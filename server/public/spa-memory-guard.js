@@ -28,6 +28,11 @@
         },
         intervalId: null,
         isRunning: false,
+        stats: {
+            longTasks: 0,
+            maxLongTask: 0,
+            totalLongTaskTime: 0
+        },
 
         /**
          * Initialize the monitoring script
@@ -40,10 +45,27 @@
             }
 
             this.config = { ...this.config, ...options };
+            this.setupLongTaskObserver();
             this.start();
 
             if (this.config.debug) {
                 console.log('[SPAMemoryGuard] Initialized with config:', this.config);
+            }
+        },
+
+        setupLongTaskObserver: function () {
+            try {
+                const self = this;
+                const observer = new PerformanceObserver((list) => {
+                    list.getEntries().forEach((entry) => {
+                        self.stats.longTasks++;
+                        self.stats.totalLongTaskTime += entry.duration;
+                        self.stats.maxLongTask = Math.max(self.stats.maxLongTask, entry.duration);
+                    });
+                });
+                observer.observe({ entryTypes: ['longtask'] });
+            } catch (e) {
+                // Feature not supported
             }
         },
 
@@ -99,8 +121,19 @@
             const metrics = {
                 timestamp: new Date().toISOString(),
                 projectId: this.config.projectId,
-                apiKey: this.config.apiKey
+                apiKey: this.config.apiKey,
+                route: window.location.pathname,
+                performance: {
+                    longTasks: this.stats.longTasks || 0,
+                    maxLongTask: this.stats.maxLongTask || 0,
+                    totalLongTaskTime: this.stats.totalLongTaskTime || 0
+                }
             };
+
+            // Reset long task stats after collection
+            this.stats.longTasks = 0;
+            this.stats.maxLongTask = 0;
+            this.stats.totalLongTaskTime = 0;
 
             // Memory metrics (Chrome/Edge only)
             if (performance.memory) {

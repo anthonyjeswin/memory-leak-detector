@@ -7,6 +7,8 @@ const ProjectCard = ({ project, viewMode = 'grid' }) => {
     const isActive = project.status === 'active';
     const createdDate = project.createdAt?.toDate?.() || new Date();
 
+    const openAlerts = project.openAlertCount || 0;
+
     if (viewMode === 'list') {
         return (
             <Link
@@ -19,7 +21,9 @@ const ProjectCard = ({ project, viewMode = 'grid' }) => {
 
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-semibold text-white truncate group-hover:text-indigo-400 transition-colors">{project.name}</h3>
+                        <h3 className="font-semibold text-white truncate group-hover:text-indigo-400 transition-colors">
+                            {project.name}
+                        </h3>
                         <span className={cn(
                             "badge",
                             isActive ? "badge-success" : "badge-secondary"
@@ -51,10 +55,10 @@ const ProjectCard = ({ project, viewMode = 'grid' }) => {
                 </div>
 
                 <div className="flex items-center gap-4 flex-shrink-0 ml-4">
-                    {project.alertCount > 0 ? (
+                    {openAlerts > 0 ? (
                         <div className="flex items-center gap-1.5 text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20">
                             <AlertTriangle className="w-4 h-4" />
-                            <span className="font-medium text-sm">{project.alertCount}</span>
+                            <span className="font-medium text-sm">{openAlerts}</span>
                         </div>
                     ) : (
                         <div className="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
@@ -71,12 +75,16 @@ const ProjectCard = ({ project, viewMode = 'grid' }) => {
         <Link to={`/projects/${project.id}`} className="glass-card p-5 group block h-full">
             <div className="flex items-start justify-between mb-5">
                 <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner shadow-indigo-500/10">
+                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
                         <Activity className="w-5 h-5 text-indigo-400" />
                     </div>
                     <div className="min-w-0">
-                        <h3 className="font-semibold text-white group-hover:text-indigo-400 transition-colors truncate">{project.name}</h3>
-                        <p className="text-slate-400 text-sm truncate max-w-[140px] opacity-80">{project.url}</p>
+                        <h3 className="font-semibold text-white group-hover:text-indigo-400 transition-colors truncate">
+                            {project.name}
+                        </h3>
+                        <p className="text-slate-400 text-sm truncate max-w-[140px] opacity-80">
+                            {project.url}
+                        </p>
                     </div>
                 </div>
                 <div className={cn(
@@ -86,7 +94,7 @@ const ProjectCard = ({ project, viewMode = 'grid' }) => {
             </div>
 
             <div className="grid grid-cols-2 gap-3 mb-5">
-                <div className="bg-slate-900/40 rounded-xl p-3 border border-slate-700/30 group-hover:border-slate-600/50 transition-colors">
+                <div className="bg-slate-900/40 rounded-xl p-3 border border-slate-700/30">
                     <div className="flex items-center gap-1.5 mb-1 text-slate-400">
                         <Server className="w-3.5 h-3.5" />
                         <span className="text-xs font-medium uppercase tracking-wide">Memory</span>
@@ -96,7 +104,8 @@ const ProjectCard = ({ project, viewMode = 'grid' }) => {
                         <span className="text-sm font-normal text-slate-500 ml-1">MB</span>
                     </p>
                 </div>
-                <div className="bg-slate-900/40 rounded-xl p-3 border border-slate-700/30 group-hover:border-slate-600/50 transition-colors">
+
+                <div className="bg-slate-900/40 rounded-xl p-3 border border-slate-700/30">
                     <div className="flex items-center gap-1.5 mb-1 text-slate-400">
                         <Globe className="w-3.5 h-3.5" />
                         <span className="text-xs font-medium uppercase tracking-wide">DOM</span>
@@ -108,10 +117,12 @@ const ProjectCard = ({ project, viewMode = 'grid' }) => {
             </div>
 
             <div className="flex items-center justify-between pt-4 border-t border-slate-800/50">
-                {project.alertCount > 0 ? (
+                {openAlerts > 0 ? (
                     <div className="flex items-center gap-2 text-amber-400 bg-amber-500/5 px-2 py-0.5 rounded-md">
                         <AlertTriangle className="w-3.5 h-3.5" />
-                        <span className="text-xs font-medium">{project.alertCount} alert{project.alertCount > 1 ? 's' : ''}</span>
+                        <span className="text-xs font-medium">
+                            {openAlerts} alert{openAlerts > 1 ? 's' : ''}
+                        </span>
                     </div>
                 ) : (
                     <div className="flex items-center gap-1.5 text-emerald-400/80">

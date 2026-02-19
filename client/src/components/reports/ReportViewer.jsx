@@ -24,7 +24,7 @@ const ReportViewer = ({ report, projectName }) => {
         // Header
         doc.setFontSize(20);
         doc.setTextColor(99, 102, 241);
-        doc.text('SPA Memory Guard Report', 20, 20);
+        doc.text('Proactive Performance System Report', 20, 20);
 
         doc.setFontSize(12);
         doc.setTextColor(100);
@@ -113,7 +113,7 @@ const ReportViewer = ({ report, projectName }) => {
                         {getTrendIcon(summary?.memoryChange)}
                     </div>
                     <p className={`text-2xl font-bold mt-1 ${(summary?.memoryChange || 0) > 0 ? 'text-red-400' :
-                            (summary?.memoryChange || 0) < 0 ? 'text-emerald-400' : 'text-white'
+                        (summary?.memoryChange || 0) < 0 ? 'text-emerald-400' : 'text-white'
                         }`}>
                         {summary?.memoryChange > 0 ? '+' : ''}{summary?.memoryChange || 0}%
                     </p>

@@ -3,6 +3,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import rateLimit from 'express-rate-limit';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 import metricsRoutes from './routes/metrics.js';
 import projectsRoutes from './routes/projects.js';
@@ -11,21 +13,71 @@ import reportsRoutes from './routes/reports.js';
 import analysisRoutes from './routes/analysis.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { initializeFirebase } from './config/firebase.js';
+import { initScheduler } from './services/scheduler.js';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// trust proxy is needed for express-rate-limit to work correctly on Render
+app.set('trust proxy', 1);
+
 // Initialize Firebase Admin
 initializeFirebase();
 
+// Initialize Automated AI Reporting Scheduler
+initScheduler();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const publicPath = path.join(__dirname, '../public');
+
 // Security middleware
-app.use(helmet());
-app.use(cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
-    credentials: true
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
+// CORS for general API
+const allowedOrigins = [
+    process.env.CLIENT_URL?.replace(/\/$/, ''), // Remove trailing slash if exists
+    'http://localhost:5173',
+    'https://proactiveperformancesystem.vercel.app'
+].filter(Boolean);
+
+const corsOptions = {
+    origin: (origin, callback) => {
+        // Allow requests with no origin (like mobile apps or curl requests)
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.indexOf(origin) !== -1 || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            console.log('CORS Blocked for origin:', origin);
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
+    credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key']
+};
+
+// Permissive CORS for monitoring metrics endpoint
+app.use('/api/metrics', cors((req, callback) => {
+    callback(null, { origin: true }); // Allow all origins for metrics
+}));
+
+// Serve static files from public folder (like the monitoring script)
+app.use(express.static(publicPath, {
+    setHeaders: (res) => {
+        res.set('Access-Control-Allow-Origin', '*'); // Allow all origins to load the script
+        res.set('Cross-Origin-Resource-Policy', 'cross-origin'); // Fix NotSameOrigin block
+    }
+}));
+
+// Apply restrictive CORS only to management API routes
+const restrictiveCors = cors(corsOptions);
+app.use('/api/projects', restrictiveCors);
+app.use('/api/alerts', restrictiveCors);
+app.use('/api/reports', restrictiveCors);
+app.use('/api/analysis', restrictiveCors);
 
 // Rate limiting
 const limiter = rateLimit({

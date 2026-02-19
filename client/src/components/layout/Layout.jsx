@@ -1,5 +1,8 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { db } from '../../services/firebase';
+import { setupAlertListener } from '../../services/notificationService';
 import {
     LayoutDashboard,
     FolderKanban,
@@ -20,6 +23,35 @@ const Layout = ({ children }) => {
     const location = useLocation();
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [projects, setProjects] = useState([]);
+
+    // Fetch projects for notification logic
+    useEffect(() => {
+        if (!user) return;
+
+        const q = query(
+            collection(db, 'projects'),
+            where('userId', '==', user.uid)
+        );
+
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const projectsData = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            setProjects(projectsData);
+        });
+
+        return () => unsubscribe();
+    }, [user]);
+
+    // Setup global alert listener
+    useEffect(() => {
+        if (!user || projects.length === 0) return;
+
+        const unsubscribe = setupAlertListener(user, projects);
+        return () => unsubscribe();
+    }, [user, projects]);
 
     // Close mobile menu on route change
     useEffect(() => {
@@ -29,7 +61,7 @@ const Layout = ({ children }) => {
     const handleLogout = async () => {
         try {
             await logout();
-            navigate('/login');
+            navigate('/');
         } catch (error) {
             console.error('Failed to log out', error);
         }
@@ -50,11 +82,11 @@ const Layout = ({ children }) => {
                 !isSidebarOpen && "justify-center p-4"
             )}>
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/20">
-                    <span className="text-white font-bold text-lg">M</span>
+                    <span className="text-white font-bold text-lg">P</span>
                 </div>
                 {isSidebarOpen && (
-                    <span className="text-white font-bold text-lg tracking-tight whitespace-nowrap">
-                        Memory Guard
+                    <span className="text-white font-bold text-lg tracking-tight leading-tight">
+                        Proactive Performance System
                     </span>
                 )}
             </div>
@@ -162,7 +194,7 @@ const Layout = ({ children }) => {
                     >
                         <Menu className="w-6 h-6" />
                     </button>
-                    <span className="text-white font-bold text-lg">Memory Guard</span>
+                    <span className="text-white font-bold text-lg">Proactive Performance System</span>
                 </div>
                 <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold text-xs ring-2 ring-slate-800">
                     {user?.email?.[0].toUpperCase() || 'U'}

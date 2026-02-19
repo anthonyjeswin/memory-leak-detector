@@ -1,7 +1,7 @@
 {
-  "name": "spa-memory-guard-server",
+  "name": "proactive-performance-system-server",
   "version": "1.0.0",
-  "description": "Backend API for SPA Memory Guard - Memory Leak Detection Tool",
+  "description": "Backend API for Proactive Performance System - Memory Leak Detection Tool",
   "main": "src/index.js",
   "type": "module",
   "scripts": {
@@ -9,7 +9,12 @@
     "dev": "nodemon src/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": ["memory-leak", "spa", "monitoring", "performance"],
+  "keywords": [
+    "memory-leak",
+    "spa",
+    "monitoring",
+    "performance"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
@@ -19,6 +24,7 @@
     "express-rate-limit": "^7.1.5",
     "firebase-admin": "^12.0.0",
     "helmet": "^7.1.0",
+    "node-cron": "^4.2.1",
     "pdfkit": "^0.15.0",
     "uuid": "^9.0.1"
   },

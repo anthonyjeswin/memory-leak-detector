@@ -1,4 +1,5 @@
 import { getFirestore } from '../config/firebase.js';
+import admin from '../config/firebase.js';
 
 /**
  * Create a new alert for a project
@@ -45,8 +46,10 @@ export const createAlert = async (alertData) => {
 
         if (projectDoc.exists) {
             const currentCount = projectDoc.data().alertCount || 0;
+            const currentOpenCount = projectDoc.data().openAlertCount || 0;
             await projectRef.update({
-                alertCount: currentCount + 1
+                alertCount: currentCount + 1,
+                openAlertCount: currentOpenCount + 1
             });
         }
 
@@ -76,10 +79,16 @@ export const acknowledgeAlerts = async (alertIds, userId) => {
             const alertRef = db.collection('alerts').doc(alertId);
             const alertDoc = await alertRef.get();
 
-            if (alertDoc.exists && alertDoc.data().userId === userId) {
+            if (alertDoc.exists && alertDoc.data().userId === userId && !alertDoc.data().acknowledged) {
                 batch.update(alertRef, {
                     acknowledged: true,
                     acknowledgedAt: new Date()
+                });
+
+                // Decrement openAlertCount on project
+                const projectRef = db.collection('projects').doc(alertDoc.data().projectId);
+                batch.update(projectRef, {
+                    openAlertCount: admin.firestore.FieldValue.increment(-1)
                 });
             }
         }

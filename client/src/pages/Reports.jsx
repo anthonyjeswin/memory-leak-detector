@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { collection, query, where, orderBy, onSnapshot, limit } from 'firebase/firestore';
-import { db } from '../services/firebase';
+import { auth, db } from '../services/firebase';
 import { useAuth } from '../contexts/AuthContext';
+import { reportsApi } from '../services/api';
 
 import ReportViewer from '../components/reports/ReportViewer';
 import { FileText, Calendar, Filter, ChevronRight, Clock, TrendingUp, AlertTriangle, Download } from 'lucide-react';
@@ -14,6 +15,7 @@ const Reports = () => {
     const [selectedReport, setSelectedReport] = useState(null);
     const [selectedProject, setSelectedProject] = useState('all');
     const [loading, setLoading] = useState(true);
+    const [generating, setGenerating] = useState(false);
 
     // Fetch projects for filter
     useEffect(() => {
@@ -54,6 +56,7 @@ const Reports = () => {
 
         const reportsQuery = query(
             collection(db, 'reports'),
+            where('userId', '==', user.uid),
             where('projectId', 'in', projectIds),
             orderBy('generatedAt', 'desc'),
             limit(20)
@@ -74,6 +77,31 @@ const Reports = () => {
 
     const getProjectName = (projectId) => {
         return projects.find(p => p.id === projectId)?.name || 'Unknown Project';
+    };
+
+    const handleGenerateReport = async () => {
+        if (selectedProject === 'all') {
+            alert('Please select a specific project to generate a report.');
+            return;
+        }
+
+        setGenerating(true);
+        try {
+            const response = await reportsApi.generate(selectedProject, { timeRange: '24h' });
+
+            const newReport = response.data;
+            setSelectedReport({
+                ...newReport,
+                generatedAt: new Date(newReport.generatedAt)
+            });
+            // Snapshot will pick it up, but we select it immediately
+        } catch (error) {
+            console.error('Error generating report:', error);
+            const message = error.response?.data?.error || error.message;
+            alert(message);
+        } finally {
+            setGenerating(false);
+        }
     };
 
     const getSeverityColor = (score) => {
@@ -104,8 +132,71 @@ const Reports = () => {
                             ))}
                         </select>
                     </div>
+
+                    {selectedProject !== 'all' && (
+                        <button
+                            onClick={handleGenerateReport}
+                            disabled={generating}
+                            className="btn btn-primary h-[42px] px-6"
+                        >
+                            {generating ? (
+                                <>
+                                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                    Analyzing...
+                                </>
+                            ) : (
+                                <>
+                                    <TrendingUp className="w-4 h-4" />
+                                    Generate Report
+                                </>
+                            )}
+                        </button>
+                    )}
                 </div>
             </div>
+
+            {/* Quick Stats - MOVED TO TOP */}
+            {reports.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="glass-card p-5 group">
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-xl bg-indigo-500/10 flex items-center justify-center group-hover:bg-indigo-500/20 transition-colors">
+                                <FileText className="w-6 h-6 text-indigo-400" />
+                            </div>
+                            <div>
+                                <p className="text-slate-400 text-sm font-medium">Total Reports</p>
+                                <p className="text-2xl font-bold text-white group-hover:text-indigo-400 transition-colors">{reports.length}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="glass-card p-5 group">
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center group-hover:bg-emerald-500/20 transition-colors">
+                                <TrendingUp className="w-6 h-6 text-emerald-400" />
+                            </div>
+                            <div>
+                                <p className="text-slate-400 text-sm font-medium">Avg Memory</p>
+                                <p className="text-2xl font-bold text-white group-hover:text-emerald-400 transition-colors">
+                                    {Math.round(reports.reduce((sum, r) => sum + (r.summary?.avgMemory || 0), 0) / reports.length)} MB
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="glass-card p-5 group">
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors">
+                                <AlertTriangle className="w-6 h-6 text-amber-400" />
+                            </div>
+                            <div>
+                                <p className="text-slate-400 text-sm font-medium">Total Alerts</p>
+                                <p className="text-2xl font-bold text-white group-hover:text-amber-400 transition-colors">
+                                    {reports.reduce((sum, r) => sum + (r.summary?.totalAlerts || 0), 0)}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <div className="grid lg:grid-cols-2 gap-6">
                 {/* Reports List */}
@@ -203,49 +294,6 @@ const Reports = () => {
                     )}
                 </div>
             </div>
-
-            {/* Quick Stats */}
-            {reports.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="glass-card p-5 group">
-                        <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-xl bg-indigo-500/10 flex items-center justify-center group-hover:bg-indigo-500/20 transition-colors">
-                                <FileText className="w-6 h-6 text-indigo-400" />
-                            </div>
-                            <div>
-                                <p className="text-slate-400 text-sm font-medium">Total Reports</p>
-                                <p className="text-2xl font-bold text-white group-hover:text-indigo-400 transition-colors">{reports.length}</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="glass-card p-5 group">
-                        <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center group-hover:bg-emerald-500/20 transition-colors">
-                                <TrendingUp className="w-6 h-6 text-emerald-400" />
-                            </div>
-                            <div>
-                                <p className="text-slate-400 text-sm font-medium">Avg Memory</p>
-                                <p className="text-2xl font-bold text-white group-hover:text-emerald-400 transition-colors">
-                                    {Math.round(reports.reduce((sum, r) => sum + (r.summary?.avgMemory || 0), 0) / reports.length)} MB
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="glass-card p-5 group">
-                        <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors">
-                                <AlertTriangle className="w-6 h-6 text-amber-400" />
-                            </div>
-                            <div>
-                                <p className="text-slate-400 text-sm font-medium">Total Alerts</p>
-                                <p className="text-2xl font-bold text-white group-hover:text-amber-400 transition-colors">
-                                    {reports.reduce((sum, r) => sum + (r.summary?.totalAlerts || 0), 0)}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     );
 };

@@ -3,6 +3,7 @@ import { getFirestore } from '../config/firebase.js';
 import { verifyApiKey } from '../middleware/auth.js';
 import { analyzeMetrics } from '../services/leakDetection.js';
 import { createAlert } from '../services/alertService.js';
+import { generateReport } from '../services/reportService.js';
 
 const router = express.Router();
 
@@ -20,11 +21,16 @@ router.post('/', verifyApiKey, async (req, res) => {
         // Store metric
         const metricRef = await db.collection('metrics').add({
             projectId: req.project.id,
+            userId: req.project.userId,
             heapUsed: Number(heapUsed),
             heapTotal: Number(heapTotal) || 0,
             domNodes: Number(domNodes),
             activeTimers: Number(activeTimers) || 0,
             eventListeners: Number(eventListeners) || 0,
+            route: req.body.route || '/',
+            longTasks: Number(req.body.performance?.longTasks) || 0,
+            maxLongTask: Number(req.body.performance?.maxLongTask) || 0,
+            totalLongTaskTime: Number(req.body.performance?.totalLongTaskTime) || 0,
             timestamp: new Date()
         });
 
@@ -36,11 +42,13 @@ router.post('/', verifyApiKey, async (req, res) => {
         });
 
         // Run leak detection analysis
-        const analysis = await analyzeMetrics(req.project.id);
+        const analysis = await analyzeMetrics(req.project.id, req.project.userId);
 
         // Create alerts if issues detected
         if (analysis.issues.length > 0) {
+            let hasCriticalIssue = false;
             for (const issue of analysis.issues) {
+                if (issue.severity === 'HIGH') hasCriticalIssue = true;
                 await createAlert({
                     projectId: req.project.id,
                     userId: req.project.userId,
@@ -48,6 +56,21 @@ router.post('/', verifyApiKey, async (req, res) => {
                     severity: issue.severity,
                     message: issue.message
                 });
+            }
+
+            // Immediately generate a detailed report for critical issues
+            if (hasCriticalIssue) {
+                // Check if we already generated a critical report recently to avoid spam (e.g., last 15 mins)
+                const recentReport = await db.collection('reports')
+                    .where('projectId', '==', req.project.id)
+                    .where('type', '==', 'IMMEDIATE_CRASH')
+                    .where('generatedAt', '>=', new Date(Date.now() - 15 * 60 * 1000))
+                    .get();
+
+                if (recentReport.empty) {
+                    await generateReport(req.project.id, req.project.userId, '1h', true);
+                    console.log(`🚀 Immediate critical report generated for ${req.project.id}`);
+                }
             }
         }
 

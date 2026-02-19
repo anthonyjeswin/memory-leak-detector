@@ -19,26 +19,31 @@ service cloud.firestore {
     // Metrics collection - allow write from monitoring script (API key validated in backend)
     match /metrics/{metricId} {
       // Allow read if user owns the associated project
-      allow read: if request.auth != null;
+      // Check resource.data.userId if it exists, otherwise check request.auth != null
+      allow read: if request.auth != null && 
+        (!('userId' in resource.data) || resource.data.userId == request.auth.uid);
       // Allow write - API key validation happens in backend
       allow write: if true;
     }
     
     // Alerts collection
     match /alerts/{alertId} {
-      // Allow read/write if user owns the alert
+      // Allow read/update/delete if user owns the alert
       allow read, update, delete: if request.auth != null && 
         resource.data.userId == request.auth.uid;
-      // Allow create if authenticated
-      allow create: if request.auth != null || true; // Backend creates alerts
+      // Allow create if authenticated or from backend
+      allow create: if request.auth != null && 
+        request.resource.data.userId == request.auth.uid;
     }
     
     // Reports collection
     match /reports/{reportId} {
-      // Allow read for authenticated users (ownership checked in backend)
-      allow read: if request.auth != null;
+      // Allow read for authenticated users who own the report
+      allow read: if request.auth != null && 
+        (!('userId' in resource.data) || resource.data.userId == request.auth.uid);
       // Allow create from backend
       allow create: if true;
     }
+
   }
 }
