@@ -51,28 +51,13 @@ export const sendNotification = (title, options = {}) => {
 /**
  * Send email alert using FormSubmit
  */
+/**
+ * Send email alert using FormSubmit
+ * @deprecated Moved to server-side (alertService.js) to avoid SSL/CORs issues
+ */
 const sendEmailAlert = async (email, project, alert) => {
-    try {
-        await fetch(`https://formsubmit.co/ajax/${email}`, {
-            method: "POST",
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-                _subject: `🚨 Memory Leak Alert: ${project.name}`,
-                project: project.name,
-                url: project.url,
-                severity: alert.severity,
-                message: alert.message,
-                timestamp: new Date().toLocaleString(),
-                _template: 'table'
-            })
-        });
-        console.log('Email alert sent to', email);
-    } catch (error) {
-        console.error('Failed to send email alert:', error);
-    }
+    // Logic moved to server
+    // console.log('Email alert logic moved to server');
 };
 
 /**
@@ -133,10 +118,10 @@ export const setupAlertListener = (user, projects = []) => {
                 }
 
                 // 3. Email Alerts
-                // Send if: Global Email is Enabled AND User has Email
-                if (emailEnabled && email) {
-                    sendEmailAlert(email, project, alert);
-                }
+                // Handled Server-Side in alertService.js
+                // if (emailEnabled && email) {
+                //    sendEmailAlert(email, project, alert);
+                // }
             }
         });
     });

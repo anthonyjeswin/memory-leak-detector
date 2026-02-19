@@ -1,5 +1,6 @@
 import { getFirestore } from '../config/firebase.js';
 import admin from '../config/firebase.js';
+import { sendEmailAlert } from './emailService.js';
 
 /**
  * Create a new alert for a project
@@ -54,6 +55,55 @@ export const createAlert = async (alertData) => {
         }
 
         console.log(`🚨 Alert created: ${severity} - ${type} - ${message}`);
+
+        // --- EMAIL ALERT LOGIC ---
+        try {
+            // 1. Fetch Project & User Settings
+            // Need to get the user email and settings. 
+            // We can get user data from 'users' collection or Auth.
+            // Let's assume user settings are in 'users/{userId}' based on previous context.
+
+            const userDoc = await db.collection('users').doc(userId).get();
+            let userSettings = {};
+            let userEmail = null;
+
+            if (userDoc.exists) {
+                const userData = userDoc.data();
+                userSettings = userData.settings || {};
+                userEmail = userData.email;
+            } else {
+                // Fallback: Fetch email from Auth if not in Firestore
+                const userRecord = await admin.auth().getUser(userId);
+                userEmail = userRecord.email;
+                // Default settings if user doc doesn't exist
+                userSettings = {
+                    emailAlerts: true,
+                    criticalOnly: false
+                };
+            }
+
+            // 2. Check Conditions
+            const emailEnabled = userSettings.emailAlerts ?? true;
+            const criticalOnly = userSettings.criticalOnly ?? false;
+
+            if (emailEnabled && userEmail) {
+                // Check Critical Only logic
+                if (criticalOnly && severity !== 'HIGH') {
+                    console.log(`Skipping email for ${severity} alert (Critical Only enabled)`);
+                } else {
+                    // Send Email
+                    // We need project details (name, url) for the email.
+                    // We already fetched projectDoc above to update alertCount.
+                    const projectData = projectDoc.exists ? projectDoc.data() : { name: 'Unknown Project', url: '' };
+
+                    await sendEmailAlert(userEmail, { name: projectData.name, url: projectData.url }, { severity, message });
+                }
+            }
+        } catch (emailError) {
+            console.error('Failed to process email alert:', emailError);
+            // Don't fail the alert creation if email fails
+        }
+        // -------------------------
 
         return {
             id: docRef.id,
