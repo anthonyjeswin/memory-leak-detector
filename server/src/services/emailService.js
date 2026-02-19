@@ -6,18 +6,22 @@ export const sendEmailAlert = async (email, project, alert) => {
     try {
         console.log(`📧 Sending email alert to ${email}...`);
 
+        // Use CLIENT_URL (Render env var) as Referer if available
+        // Fallback to project.url, then localhost
+        // FormSubmit requires a consistent Referer matching the activation domain
+        const referer = process.env.CLIENT_URL || project.url || 'http://localhost:3000';
+
         const response = await fetch(`https://formsubmit.co/ajax/${email}`, {
             method: "POST",
             headers: {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
-                // Add Referer to trick FormSubmit into thinking it's a browser request from the project
-                // or just to identify the source.
-                'Referer': project.url || 'http://localhost:3000',
-                'Origin': project.url || 'http://localhost:3000'
+                'Referer': referer,
+                'Origin': referer
             },
             body: JSON.stringify({
                 _subject: `🚨 Memory Leak Alert: ${project.name}`,
+                _captcha: "false", // Disable captcha to prevent 403/interactive checks
                 project: project.name,
                 url: project.url,
                 severity: alert.severity,
