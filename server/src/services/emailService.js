@@ -17,6 +17,10 @@ export const sendEmailAlert = async (email, project, alert) => {
             headers: {
                 "Content-Type": "application/json",
                 Accept: "application/json",
+                // Cloudflare often challenges requests without standard browser headers
+                "User-Agent": "MemoryLeakDetector/1.0",
+                "Origin": project.url || "http://localhost",
+                "Referer": project.url || "http://localhost"
             },
             body: JSON.stringify({
                 access_key: accessKey,
