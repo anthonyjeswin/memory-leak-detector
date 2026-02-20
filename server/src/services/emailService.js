@@ -12,36 +12,32 @@ export const sendEmailAlert = async (email, project, alert) => {
 
         console.log(`📧 Sending email alert via Web3Forms...`);
 
-        // Use a realistic browser User-Agent to avoid Cloudflare challenge (403 Just a moment)
-        const userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36";
-        const origin = process.env.CLIENT_URL || project.url || "http://localhost:5000";
+        // Use form-urlencoded as it's often more reliable for server-side submissions
+        const formData = new URLSearchParams();
+        formData.append("access_key", accessKey);
+        formData.append("subject", `🚨 ${alert.severity} Alert: ${project.name}`);
+        formData.append("from_name", "Memory Guard AI");
+        formData.append("Project", project.name);
+        formData.append("Severity", alert.severity);
+        formData.append("Message", alert.message);
+        formData.append("Timestamp", new Date().toLocaleString());
+        formData.append("Project URL", project.url);
+        formData.append("botcheck", "false");
 
         const response = await fetch("https://api.web3forms.com/submit", {
             method: "POST",
             headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "User-Agent": userAgent,
-                "Origin": origin,
-                "Referer": origin
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "application/json"
             },
-            body: JSON.stringify({
-                access_key: accessKey,
-                subject: `🚨 ${alert.severity} Alert: ${project.name}`,
-                from_name: "Memory Guard AI",
-                "Project": project.name,
-                "Severity": alert.severity,
-                "Message": alert.message,
-                "Timestamp": new Date().toLocaleString(),
-                "Project URL": project.url,
-                // Web3Forms specific fields
-                botcheck: false,
-            }),
+            body: formData.toString()
         });
 
         if (!response.ok) {
             const errorText = await response.text();
-            throw new Error(`Web3Forms API Error (${response.status}): ${errorText}`);
+            // If we get HTML but the status is ok, it might still have worked (Web3Forms quirk)
+            // But if it's Not OK, it's a real failure
+            throw new Error(`Web3Forms API Error (${response.status}): ${errorText.substring(0, 500)}`);
         }
 
         const data = await response.json();
