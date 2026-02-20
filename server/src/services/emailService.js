@@ -24,15 +24,13 @@ export const sendEmailAlert = async (email, project, alert) => {
             },
             body: JSON.stringify({
                 access_key: accessKey,
-                subject: `🚨 Memory Leak Alert: ${project.name}`,
-                from_name: "Memory Leak Detector",
-                message: `
-                    <h3>🚨 Memory Leak Alert: ${project.name}</h3>
-                    <p><strong>Project:</strong> ${project.name} (<a href="${project.url}">${project.url}</a>)</p>
-                    <p><strong>Severity:</strong> ${alert.severity}</p>
-                    <p><strong>Message:</strong> ${alert.message}</p>
-                    <p><strong>Timestamp:</strong> ${new Date().toLocaleString()}</p>
-                `,
+                subject: `🚨 ${alert.severity} Alert: ${project.name}`,
+                from_name: "Memory Guard AI",
+                "Project": project.name,
+                "Severity": alert.severity,
+                "Message": alert.message,
+                "Timestamp": new Date().toLocaleString(),
+                "Project URL": project.url,
                 // Web3Forms specific fields
                 botcheck: false,
             }),
