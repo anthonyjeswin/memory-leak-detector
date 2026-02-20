@@ -4,59 +4,50 @@
  */
 export const sendEmailAlert = async (email, project, alert) => {
     try {
-        const accessKey = process.env.WEB3FORMS_ACCESS_KEY;
-        if (!accessKey || accessKey === 'YOUR_ACCESS_KEY_HERE') {
-            console.warn('⚠️ WEB3FORMS_ACCESS_KEY is missing or not set in .env. Email alert skipped.');
+        const apiKey = process.env.RESEND_API_KEY;
+        if (!apiKey || apiKey === 're_your_api_key_here') {
+            console.warn('⚠️ RESEND_API_KEY is missing or not set in .env. Email alert skipped.');
             return false;
         }
 
-        console.log(`📧 Sending email alert via Web3Forms...`);
+        console.log(`📧 Sending email alert via Resend API to ${email}...`);
 
-        const formData = new URLSearchParams();
-        formData.append("access_key", accessKey);
-        formData.append("subject", `🚨 ${alert.severity} Alert: ${project.name}`);
-        formData.append("from_name", "Memory Guard AI");
-        formData.append("Project", project.name);
-        formData.append("Severity", alert.severity);
-        formData.append("Message", alert.message);
-        formData.append("Timestamp", new Date().toLocaleString());
-        formData.append("Project URL", project.url);
-
-        const response = await fetch("https://api.web3forms.com/submit", {
+        const response = await fetch("https://api.resend.com/emails", {
             method: "POST",
             headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-                "Accept": "application/json",
-                // Maximum browser spoofing to bypass Cloudflare
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
-                "Accept-Language": "en-US,en;q=0.9",
-                "Cache-Control": "no-cache",
-                "Pragma": "no-cache",
-                "Sec-Ch-Ua": '"Not A(Brand";v="99", "Google Chrome";v="121", "Chromium";v="121"',
-                "Sec-Ch-Ua-Mobile": "?0",
-                "Sec-Ch-Ua-Platform": '"Windows"',
-                "Origin": "https://api.web3forms.com",
-                "Referer": "https://api.web3forms.com/"
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${apiKey}`
             },
-            body: formData.toString()
+            body: JSON.stringify({
+                from: "Memory Guard <onboarding@resend.dev>",
+                to: email,
+                subject: `🚨 ${alert.severity} Alert: ${project.name}`,
+                html: `
+                    <div style="font-family: sans-serif; padding: 20px; color: #333; border: 1px solid #eee; border-radius: 8px;">
+                        <h2 style="color: #d32f2f;">🚨 ${alert.severity} Memory Alert</h2>
+                        <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+                        <p><strong>Project:</strong> ${project.name}</p>
+                        <p><strong>URL:</strong> <a href="${project.url}">${project.url}</a></p>
+                        <p><strong>Issue:</strong> ${alert.message}</p>
+                        <p><strong>Severity:</strong> <span style="padding: 2px 6px; background: #ffebee; color: #c62828; border-radius: 4px;">${alert.severity}</span></p>
+                        <p><strong>Timestamp:</strong> ${new Date().toLocaleString()}</p>
+                        <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+                        <p style="font-size: 12px; color: #666;">This is an automated alert from your Memory Leak Detector system.</p>
+                    </div>
+                `
+            })
         });
 
         if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(`Web3Forms API Error (${response.status}): ${errorText.substring(0, 500)}`);
+            const errorData = await response.json();
+            throw new Error(`Resend API Error: ${JSON.stringify(errorData)}`);
         }
 
         const data = await response.json();
-
-        if (data.success) {
-            console.log('✅ Email alert sent successfully:', data);
-            return true;
-        } else {
-            console.error('❌ Failed to send email alert:', data.message);
-            return false;
-        }
+        console.log('✅ Email alert sent successfully via Resend:', data.id);
+        return true;
     } catch (error) {
-        console.error('❌ Failed to send email alert:', error.message);
+        console.error('❌ Failed to send email alert via Resend:', error.message);
         return false;
     }
 };
