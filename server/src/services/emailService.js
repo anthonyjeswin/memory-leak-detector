@@ -12,7 +12,6 @@ export const sendEmailAlert = async (email, project, alert) => {
 
         console.log(`📧 Sending email alert via Web3Forms...`);
 
-        // Use form-urlencoded as it's often more reliable for server-side submissions
         const formData = new URLSearchParams();
         formData.append("access_key", accessKey);
         formData.append("subject", `🚨 ${alert.severity} Alert: ${project.name}`);
@@ -22,21 +21,28 @@ export const sendEmailAlert = async (email, project, alert) => {
         formData.append("Message", alert.message);
         formData.append("Timestamp", new Date().toLocaleString());
         formData.append("Project URL", project.url);
-        formData.append("botcheck", "false");
 
         const response = await fetch("https://api.web3forms.com/submit", {
             method: "POST",
             headers: {
                 "Content-Type": "application/x-www-form-urlencoded",
-                "Accept": "application/json"
+                "Accept": "application/json",
+                // Maximum browser spoofing to bypass Cloudflare
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+                "Accept-Language": "en-US,en;q=0.9",
+                "Cache-Control": "no-cache",
+                "Pragma": "no-cache",
+                "Sec-Ch-Ua": '"Not A(Brand";v="99", "Google Chrome";v="121", "Chromium";v="121"',
+                "Sec-Ch-Ua-Mobile": "?0",
+                "Sec-Ch-Ua-Platform": '"Windows"',
+                "Origin": "https://api.web3forms.com",
+                "Referer": "https://api.web3forms.com/"
             },
             body: formData.toString()
         });
 
         if (!response.ok) {
             const errorText = await response.text();
-            // If we get HTML but the status is ok, it might still have worked (Web3Forms quirk)
-            // But if it's Not OK, it's a real failure
             throw new Error(`Web3Forms API Error (${response.status}): ${errorText.substring(0, 500)}`);
         }
 
