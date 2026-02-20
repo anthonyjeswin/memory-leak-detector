@@ -12,15 +12,18 @@ export const sendEmailAlert = async (email, project, alert) => {
 
         console.log(`📧 Sending email alert via Web3Forms...`);
 
+        // Use a realistic browser User-Agent to avoid Cloudflare challenge (403 Just a moment)
+        const userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36";
+        const origin = process.env.CLIENT_URL || project.url || "http://localhost:5000";
+
         const response = await fetch("https://api.web3forms.com/submit", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                Accept: "application/json",
-                // Cloudflare often challenges requests without standard browser headers
-                "User-Agent": "MemoryLeakDetector/1.0",
-                "Origin": project.url || "http://localhost",
-                "Referer": project.url || "http://localhost"
+                "Accept": "application/json",
+                "User-Agent": userAgent,
+                "Origin": origin,
+                "Referer": origin
             },
             body: JSON.stringify({
                 access_key: accessKey,
