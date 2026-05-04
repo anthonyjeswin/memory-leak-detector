@@ -64,20 +64,20 @@ const Settings = () => {
             <div className="max-w-5xl mx-auto">
                 {/* Header */}
                 <div className="mb-8">
-                    <h1 className="text-2xl lg:text-3xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">Settings</h1>
+                    <h1 className="text-2xl lg:text-3xl font-bold bg-linear-to-r from-white to-slate-400 bg-clip-text text-transparent">Settings</h1>
                     <p className="text-slate-400 mt-1">Manage your account preferences</p>
                 </div>
 
                 {error && (
                     <div className="mb-6 p-4 bg-red-500/10 border border-red-500/50 rounded-xl flex items-center gap-3 text-red-400">
-                        <Shield className="w-5 h-5 flex-shrink-0" />
+                        <Shield className="w-5 h-5 shrink-0" />
                         <p>{error}</p>
                     </div>
                 )}
 
                 <div className="flex flex-col lg:flex-row gap-8">
                     {/* Tabs */}
-                    <div className="lg:w-64 flex-shrink-0">
+                    <div className="lg:w-64 shrink-0">
                         <nav className="glass-card p-2 lg:p-3 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible sticky top-6">
                             {tabs.map(tab => (
                                 <button
@@ -102,7 +102,7 @@ const Settings = () => {
                             {activeTab === 'profile' && (
                                 <div className="space-y-6 fade-in">
                                     <div className="flex items-center gap-4 pb-6 border-b border-slate-700">
-                                        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-3xl font-bold text-white">
+                                        <div className="w-20 h-20 rounded-2xl bg-linear-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-3xl font-bold text-white">
                                             {profile.displayName?.charAt(0) || profile.email?.charAt(0) || 'U'}
                                         </div>
                                         <div>

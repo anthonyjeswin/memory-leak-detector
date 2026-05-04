@@ -16,7 +16,33 @@ Proactive Performance System is a powerful, real-time diagnostic suite that help
 
 ---
 
-## 📖 Documentation
+## � Email Alerts Setup
+
+For demo/testing, the backend can send alert emails to the user’s registered email using Gmail SMTP.
+
+### Gmail SMTP quick setup
+1. Use a Gmail account you control.
+2. Turn on 2-Step Verification for that account.
+3. Create a Gmail App Password.
+4. Add these values to [server/.env](server/.env):
+
+```env
+SMTP_USER=yourgmail@gmail.com
+SMTP_PASS=your_gmail_app_password
+SMTP_FROM_NAME=Memory Guard
+SMTP_FROM_EMAIL=yourgmail@gmail.com
+ALERT_CC_EMAIL=yourgmail@gmail.com
+```
+
+### Notes
+- The alert recipient is the registered email stored in Firestore (user email).
+- Set `ALERT_CC_EMAIL` to also receive a copy of all alerts (optional, for testing/admin).
+- Gmail SMTP is best for demos and small testing.
+- If Gmail SMTP is not configured, the backend falls back to Resend if available.
+
+---
+
+## �📖 Documentation
 
 For full technical specifications, architecture diagrams, and high-level abstracts, please refer to our dedicated documentation:
 
@@ -53,3 +79,6 @@ Add the integration script from [DOCUMENTATION.md#monitoring-integration](./DOCU
 ## 📝 License
 
 MIT License - 2026 Proactive Performance System Inc.
+
+cd client
+npm run dev

@@ -146,7 +146,7 @@ const ProjectSettings = () => {
                     <form onSubmit={handleSave} className="glass rounded-xl p-6 space-y-6 text-slate-300">
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-slate-400 mb-1.5 flex items-center gap-2">
+                                <label className="flex text-sm font-medium text-slate-400 mb-1.5 items-center gap-2">
                                     <Layout className="w-4 h-4 text-indigo-400" />
                                     Project Name
                                 </label>
@@ -161,7 +161,7 @@ const ProjectSettings = () => {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-slate-400 mb-1.5 flex items-center gap-2">
+                                <label className="flex text-sm font-medium text-slate-400 mb-1.5 items-center gap-2">
                                     <Globe className="w-4 h-4 text-emerald-400" />
                                     Project URL
                                 </label>

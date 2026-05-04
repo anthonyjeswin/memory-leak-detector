@@ -69,7 +69,7 @@ const ReportViewer = ({ report, projectName }) => {
     return (
         <div className="glass rounded-xl overflow-hidden fade-in">
             {/* Header */}
-            <div className="p-5 border-b border-slate-700 bg-gradient-to-r from-indigo-500/10 to-purple-500/10">
+            <div className="p-5 border-b border-slate-700 bg-linear-to-r from-indigo-500/10 to-purple-500/10">
                 <div className="flex items-start justify-between">
                     <div>
                         <h2 className="text-lg font-semibold text-white">{projectName}</h2>
@@ -130,7 +130,7 @@ const ReportViewer = ({ report, projectName }) => {
                     <ul className="space-y-3">
                         {recommendations.map((rec, index) => (
                             <li key={index} className="flex items-start gap-3 text-sm">
-                                <span className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 text-xs font-medium">
+                                <span className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0 text-xs font-medium">
                                     {index + 1}
                                 </span>
                                 <span className="text-slate-300">{rec}</span>
